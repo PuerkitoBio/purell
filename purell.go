@@ -343,9 +343,15 @@ func sortQuery(u *url.URL) {
 func decodeDWORDHost(u *url.URL) {
 	if len(u.Host) > 0 {
 		if matches := rxDWORDHost.FindStringSubmatch(u.Host); len(matches) > 2 {
-			var parts [4]int64
+			// A value that does not fit in 32 bits is not an IPv4 address, so
+			// there is nothing to decode: leave the host untouched instead of
+			// wrapping it into a different address.
+			dword, err := strconv.ParseUint(matches[1], 10, 32)
+			if err != nil {
+				return
+			}
 
-			dword, _ := strconv.ParseInt(matches[1], 10, 0)
+			var parts [4]uint64
 			for i, shift := range []uint{24, 16, 8, 0} {
 				parts[i] = dword >> shift & 0xFF
 			}
@@ -357,10 +363,17 @@ func decodeDWORDHost(u *url.URL) {
 func decodeOctalHost(u *url.URL) {
 	if len(u.Host) > 0 {
 		if matches := rxOctalHost.FindStringSubmatch(u.Host); len(matches) > 5 {
-			var parts [4]int64
+			var parts [4]uint64
 
 			for i := 1; i <= 4; i++ {
-				parts[i-1], _ = strconv.ParseInt(matches[i], 8, 0)
+				// Each part has to be a valid octal octet. An invalid or
+				// out-of-range part means this is not an octal IPv4 address,
+				// so leave the host untouched.
+				part, err := strconv.ParseUint(matches[i], 8, 8)
+				if err != nil {
+					return
+				}
+				parts[i-1] = part
 			}
 			u.Host = fmt.Sprintf("%d.%d.%d.%d%s", parts[0], parts[1], parts[2], parts[3], matches[5])
 		}
@@ -370,8 +383,12 @@ func decodeOctalHost(u *url.URL) {
 func decodeHexHost(u *url.URL) {
 	if len(u.Host) > 0 {
 		if matches := rxHexHost.FindStringSubmatch(u.Host); len(matches) > 2 {
-			// Conversion is safe because of regex validation
-			parsed, _ := strconv.ParseInt(matches[1], 16, 0)
+			// A value wider than 32 bits is not an IPv4 address; leave the
+			// host untouched rather than wrapping it into another address.
+			parsed, err := strconv.ParseUint(matches[1], 16, 32)
+			if err != nil {
+				return
+			}
 			// Set host as DWORD (base 10) encoded host
 			u.Host = fmt.Sprintf("%d%s", parsed, matches[2])
 			// The rest is the same as decoding a DWORD host
