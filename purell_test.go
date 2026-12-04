@@ -214,6 +214,30 @@ var (
 			false,
 		},
 		{
+			// "www." in front of an IPv6 literal makes the URL unparseable.
+			"AddWWW-IPv6",
+			"http://[::1]/a",
+			FlagAddWWW,
+			"http://[::1]/a",
+			false,
+		},
+		{
+			"AddWWW-IPv4",
+			"http://127.0.0.1:8080/a",
+			FlagAddWWW,
+			"http://127.0.0.1:8080/a",
+			false,
+		},
+		{
+			// The non-greedy unsafe preset includes FlagAddWWW, so a plain
+			// IPv6 URL must survive it unchanged.
+			"AddWWW-UnsafeNonGreedy-IPv6",
+			"http://[2001:db8::1]/a",
+			FlagsUnsafeNonGreedy,
+			"http://[2001:db8::1]/a/",
+			false,
+		},
+		{
 			"SortQuery",
 			"http://root/toto/?b=4&a=1&c=3&b=2&a=5",
 			FlagSortQuery,

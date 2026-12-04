@@ -7,6 +7,7 @@ package purell
 import (
 	"bytes"
 	"fmt"
+	"net"
 	"net/url"
 	"regexp"
 	"sort"
@@ -307,6 +308,13 @@ func removeWWW(u *url.URL) {
 
 func addWWW(u *url.URL) {
 	if len(u.Host) > 0 && !strings.HasPrefix(strings.ToLower(u.Host), "www.") {
+		// An IP address is not a domain name. Prepending "www." to an IP
+		// literal produces a host that cannot be parsed at all, as in
+		// http://www.[::1]/, and prepending it to an IPv4 address points at a
+		// different host, so leave addresses alone.
+		if net.ParseIP(u.Hostname()) != nil {
+			return
+		}
 		u.Host = "www." + u.Host
 	}
 }
