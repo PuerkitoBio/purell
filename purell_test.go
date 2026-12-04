@@ -466,6 +466,52 @@ var (
 			false,
 		},
 		{
+			// 4294967296 is one past the largest IPv4 address; it must not be
+			// wrapped into 0.0.0.0.
+			"DWORDIP-OutOfRange",
+			"http://4294967296/p",
+			FlagsSafe | FlagDecodeDWORDHost,
+			"http://4294967296/p",
+			false,
+		},
+		{
+			"DWORDIP-Max",
+			"http://4294967295/p",
+			FlagsSafe | FlagDecodeDWORDHost,
+			"http://255.255.255.255/p",
+			false,
+		},
+		{
+			"HexIP-OutOfRange",
+			"http://0x100000000/p",
+			FlagsSafe | FlagDecodeHexHost,
+			"http://0x100000000/p",
+			false,
+		},
+		{
+			"HexIP-Max",
+			"http://0xffffffff/p",
+			FlagsSafe | FlagDecodeHexHost,
+			"http://255.255.255.255/p",
+			false,
+		},
+		{
+			// 0400 octal is 256, which is not an octet.
+			"OctalIP-OutOfRange",
+			"http://0400.00.00.01/p",
+			FlagsSafe | FlagDecodeOctalHost,
+			"http://0400.00.00.01/p",
+			false,
+		},
+		{
+			// 9 is not an octal digit; the host must not become 0.0.0.1.
+			"OctalIP-InvalidDigit",
+			"http://09.00.00.01/p",
+			FlagsSafe | FlagDecodeOctalHost,
+			"http://09.00.00.01/p",
+			false,
+		},
+		{
 			"UnnecessaryHostDots-1",
 			"http://.www.foo.com../foo/bar.html",
 			FlagsSafe | FlagRemoveUnnecessaryHostDots,
